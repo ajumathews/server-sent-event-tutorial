@@ -10,14 +10,14 @@ function BooksTable() {
 
   useEffect(() => {
     fetchBooks();
-    const evtSource = new EventSource("http://localhost:8000/events");
-    evtSource.onmessage = event => {
+    const eventSource = new EventSource("http://localhost:8000/events");
+    eventSource.onmessage = event => {
       if (event.data === "book_added") {
         fetchBooks();
       }
     };
     return () => {
-      evtSource.close();
+      eventSource.close();
     };
   }, []);
 

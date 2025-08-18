@@ -1,12 +1,10 @@
 import { StatusBar } from "expo-status-bar";
 import { FlatList, StyleSheet, Text, View, TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard } from "react-native";
 import React, { useEffect, useState } from "react";
-
-import EventSource from "react-native-event-source";
+import EventSource from "react-native-sse";
 
 function BooksTable() {
   const [books, setBooks] = useState([]);
-  const evtSourceRef = React.useRef(null);
 
   const fetchBooks = () => {
     fetch("http://192.168.1.197:8000/books")
@@ -16,14 +14,14 @@ function BooksTable() {
 
   useEffect(() => {
     fetchBooks();
-    evtSourceRef.current = new EventSource("http://192.168.1.197:8000/events");
-    evtSourceRef.current.onmessage = event => {
+    const eventSource = new EventSource("http://192.168.1.197:8000/events");
+    eventSource.onmessage = event => {
       if (event.data === "book_added") {
         fetchBooks();
       }
     };
     return () => {
-      if (evtSourceRef.current) evtSourceRef.current.close();
+      eventSource.close();
     };
   }, []);
 
