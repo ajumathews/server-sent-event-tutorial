@@ -1,8 +1,16 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi import Body
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 books = []
 
 @app.post("/books")
