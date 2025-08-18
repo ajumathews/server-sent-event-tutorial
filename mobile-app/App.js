@@ -1,15 +1,15 @@
 import { StatusBar } from "expo-status-bar";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View, TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard } from "react-native";
 import React, { useEffect, useState } from "react";
 
-function BooksTable() {
+function BooksTable({ refreshKey }) {
   const [books, setBooks] = useState([]);
 
   useEffect(() => {
     fetch("http://192.168.1.197:8000/books")
       .then(res => res.json())
       .then(data => setBooks(data.books || []));
-  }, []);
+  }, [refreshKey]);
 
   const renderItem = ({ item }) => (
     <View style={styles.row}>
@@ -29,10 +29,59 @@ function BooksTable() {
   );
 }
 
+function AddBookForm({ onBookAdded }) {
+  const [bookName, setBookName] = useState("");
+  const [author, setAuthor] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSubmit = async () => {
+    setError("");
+    try {
+      const res = await fetch("http://192.168.1.197:8000/books", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookName, author })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Error adding book");
+      } else {
+        setBookName("");
+        setAuthor("");
+        if (onBookAdded) onBookAdded();
+      }
+    } catch (err) {
+      setError("Network error");
+    }
+  };
+
+  return (
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <View style={styles.form}>
+        <View style={styles.formGroup}>
+          <Text>Book Name:</Text>
+          <TextInput style={styles.input} value={bookName} onChangeText={setBookName} placeholder="Enter book name" />
+        </View>
+        <View style={styles.formGroup}>
+          <Text>Author:</Text>
+          <TextInput style={styles.input} value={author} onChangeText={setAuthor} placeholder="Enter author" />
+        </View>
+        <TouchableOpacity style={styles.button} onPress={handleSubmit}>
+          <Text style={styles.buttonText}>Add Book</Text>
+        </TouchableOpacity>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+    </TouchableWithoutFeedback>
+  );
+}
+
 export default function App() {
+  const [refreshKey, setRefreshKey] = useState(0);
+  const handleBookAdded = () => setRefreshKey(k => k + 1);
   return (
     <View style={styles.container}>
-      <BooksTable />
+      <AddBookForm onBookAdded={handleBookAdded} />
+      <BooksTable refreshKey={refreshKey} />
       <StatusBar style="auto" />
     </View>
   );
@@ -45,6 +94,39 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingTop: 40
+  },
+  form: {
+    margin: 16,
+    padding: 16,
+    backgroundColor: "#fafafa",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    width: "90%"
+  },
+  formGroup: {
+    marginBottom: 12
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 4,
+    padding: 8,
+    marginTop: 4
+  },
+  button: {
+    backgroundColor: "#007bff",
+    padding: 12,
+    borderRadius: 4,
+    alignItems: "center"
+  },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold"
+  },
+  error: {
+    color: "red",
+    marginTop: 8
   },
   table: {
     margin: 16,
