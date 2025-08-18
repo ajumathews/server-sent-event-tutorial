@@ -2,14 +2,30 @@ import { StatusBar } from "expo-status-bar";
 import { FlatList, StyleSheet, Text, View, TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard } from "react-native";
 import React, { useEffect, useState } from "react";
 
-function BooksTable({ reload }) {
-  const [books, setBooks] = useState([]);
+import EventSource from "react-native-event-source";
 
-  useEffect(() => {
+function BooksTable() {
+  const [books, setBooks] = useState([]);
+  const evtSourceRef = React.useRef(null);
+
+  const fetchBooks = () => {
     fetch("http://192.168.1.197:8000/books")
       .then(res => res.json())
       .then(data => setBooks(data.books || []));
-  }, [reload]);
+  };
+
+  useEffect(() => {
+    fetchBooks();
+    evtSourceRef.current = new EventSource("http://192.168.1.197:8000/events");
+    evtSourceRef.current.onmessage = event => {
+      if (event.data === "book_added") {
+        fetchBooks();
+      }
+    };
+    return () => {
+      if (evtSourceRef.current) evtSourceRef.current.close();
+    };
+  }, []);
 
   const renderItem = ({ item }) => (
     <View style={styles.row}>
@@ -76,12 +92,10 @@ function AddBookForm({ onBookAdded }) {
 }
 
 export default function App() {
-  const [reload, setReload] = useState(false);
-  const handleBookAdded = () => setReload(k => !k);
   return (
     <View style={styles.container}>
-      <AddBookForm onBookAdded={handleBookAdded} />
-      <BooksTable reload={reload} />
+      <AddBookForm />
+      <BooksTable />
       <StatusBar style="auto" />
     </View>
   );
