@@ -15,11 +15,11 @@ function BooksTable() {
   useEffect(() => {
     fetchBooks();
     const eventSource = new EventSource("http://192.168.1.197:8000/events");
-    eventSource.onmessage = event => {
+    eventSource.addEventListener("message", event => {
       if (event.data === "book_added") {
         fetchBooks();
       }
-    };
+    });
     return () => {
       eventSource.close();
     };
