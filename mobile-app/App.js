@@ -2,14 +2,14 @@ import { StatusBar } from "expo-status-bar";
 import { FlatList, StyleSheet, Text, View, TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard } from "react-native";
 import React, { useEffect, useState } from "react";
 
-function BooksTable({ refreshKey }) {
+function BooksTable({ reload }) {
   const [books, setBooks] = useState([]);
 
   useEffect(() => {
     fetch("http://192.168.1.197:8000/books")
       .then(res => res.json())
       .then(data => setBooks(data.books || []));
-  }, [refreshKey]);
+  }, [reload]);
 
   const renderItem = ({ item }) => (
     <View style={styles.row}>
@@ -76,12 +76,12 @@ function AddBookForm({ onBookAdded }) {
 }
 
 export default function App() {
-  const [refreshKey, setRefreshKey] = useState(0);
-  const handleBookAdded = () => setRefreshKey(k => k + 1);
+  const [reload, setReload] = useState(false);
+  const handleBookAdded = () => setReload(k => !k);
   return (
     <View style={styles.container}>
       <AddBookForm onBookAdded={handleBookAdded} />
-      <BooksTable refreshKey={refreshKey} />
+      <BooksTable reload={reload} />
       <StatusBar style="auto" />
     </View>
   );
