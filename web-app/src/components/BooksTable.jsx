@@ -2,10 +2,23 @@ import React, { useEffect, useState } from "react";
 function BooksTable() {
   const [books, setBooks] = useState([]);
 
-  useEffect(() => {
+  const fetchBooks = () => {
     fetch("http://localhost:8000/books")
       .then(res => res.json())
       .then(data => setBooks(data.books || []));
+  };
+
+  useEffect(() => {
+    fetchBooks();
+    const evtSource = new EventSource("http://localhost:8000/events");
+    evtSource.onmessage = event => {
+      if (event.data === "book_added") {
+        fetchBooks();
+      }
+    };
+    return () => {
+      evtSource.close();
+    };
   }, []);
 
   return (
